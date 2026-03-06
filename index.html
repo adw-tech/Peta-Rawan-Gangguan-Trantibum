@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>PETA RAWAN GANGGUAN TRANTIBUM DAN PELANGGARAN PERDA</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-6.110762065059185,104.7901039008427],[-4.496521288431432,107.12394598753343]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var abstract = new L.Control({'position':'topright'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+                this._div.setAttribute("onmouseenter", "abstract.show()");
+                this._div.setAttribute("onmouseleave", "abstract.hide()");
+                this.hide();
+                return this._div;
+            };
+            abstract.hide = function () {
+                this._div.classList.remove("abstractUncollapsed");
+                this._div.classList.add("abstract");
+                this._div.innerHTML = 'i'
+            }
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'Peta Rawan Gangguan Trantibum (Ketentraman dan Ketertiban Umum) dan Pelanggaran Peraturan Daerah (Perda) di Kabupaten Lampung Selatan ini menggambarkan tingkat kerawanan pelanggaran peraturan daerah di 17 kecamatan. Peta disusun berdasarkan hasil pemetaan dan analisis data sebagai dasar penentuan proritas pengawasan, penegakan Perda, serta upaya pencegahan yang lebih tepat sasaran. Peta ini dibuat oleh Satpol PP Kabupaten Lampng Selatan, menggunakan QGIS, dengan sumber data hasil pengolahan internal dan data pendukung hasil pengolahan internal dan data pendukung terkait. Peta ini diharapkan dapat mendukung terwujudnya perdamaian umum dan ketentraman masyarakat secara berkelanjutan. Adapun Peraturan Daerah terdiri dari:<br />1) Perda Nomor 3 Tahun 2020 tentang Ketentraman, Ketertiban Umum dan Perlindungan Masyarakat<br />2) Perda Nomor 4 Tahun 2004 tentang Larangan Perbuatan Prostitusi, Tuna, Susila, dan Perjudian serta Pencegahan Perbuatan Maksiat dalam Wilayah Kabupaten<br />3) Perda Nomor 3 Tahun 2004 tentang Pengawasan dan Pengendalian Penjualan Minuman Beralkohol Dalam Wilayah Kabupaten Lampung Selatan<br />4) Perda Nomor 1 Tahun 2024 tentang Pajak Daerah dan Retribusi Daerah<br />5) Perda Nomor 3 Tahun 2018 tentang Kawasan Tanpa Rokok';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_ESRISatellite_0');
+        map.getPane('pane_ESRISatellite_0').style.zIndex = 400;
+        var layer_ESRISatellite_0 = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            pane: 'pane_ESRISatellite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_ESRISatellite_0;
+        map.addLayer(layer_ESRISatellite_0);
+        function pop_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kecamatan</th>\
+                        <td>' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td class="visible-with-data" id="REMARK">' + (feature.properties['REMARK'] !== null ? autolinker.link(String(feature.properties['REMARK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jumlah Pelanggaran</th>\
+                        <td class="visible-with-data" id="Jumlah Pelanggaran">' + (feature.properties['Jumlah Pelanggaran'] !== null ? autolinker.link(String(feature.properties['Jumlah Pelanggaran']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jenis Pelanggaran Tertinggi</th>\
+                        <td class="visible-with-data" id="Jenis Pelanggaran">' + (feature.properties['Jenis Pelanggaran'] !== null ? autolinker.link(String(feature.properties['Jenis Pelanggaran']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Desa Pelanggar tertinggi</th>\
+                        <td class="visible-with-data" id="Desa Pelanggar Tertinggiak">' + (feature.properties['Desa Pelanggar Tertinggiak'] !== null ? autolinker.link(String(feature.properties['Desa Pelanggar Tertinggiak']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_0(feature) {
+            if (feature.properties['Jumlah Pelanggaran'] >= 1.000000 && feature.properties['Jumlah Pelanggaran'] <= 20.000000 ) {
+                return {
+                pane: 'pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(59,136,240,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Jumlah Pelanggaran'] >= 20.000000 && feature.properties['Jumlah Pelanggaran'] <= 40.000000 ) {
+                return {
+                pane: 'pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(55,247,76,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Jumlah Pelanggaran'] >= 40.000000 && feature.properties['Jumlah Pelanggaran'] <= 60.000000 ) {
+                return {
+                pane: 'pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,239,35,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Jumlah Pelanggaran'] >= 60.000000 && feature.properties['Jumlah Pelanggaran'] <= 80.000000 ) {
+                return {
+                pane: 'pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,177,64,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['Jumlah Pelanggaran'] >= 80.000000 && feature.properties['Jumlah Pelanggaran'] <= 408.000000 ) {
+                return {
+                pane: 'pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,0,0,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1');
+        map.getPane('pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1').style.zIndex = 401;
+        map.getPane('pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1').style['mix-blend-mode'] = 'normal';
+        var layer_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1 = new L.geoJson(json_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+            layerName: 'layer_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+            pane: 'pane_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1',
+            onEachFeature: pop_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1,
+            style: style_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_0,
+        });
+        bounds_group.addLayer(layer_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1);
+        map.addLayer(layer_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1);
+        var overlaysTree = [
+            {label: 'PETA RAWAN GANGGUAN TRANTIBUM DAN PELANGGARAN PERDA<br /><table><tr><td style="text-align: center;"><img src="legend/PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_1200.png" /></td><td>1 - 20</td></tr><tr><td style="text-align: center;"><img src="legend/PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_20401.png" /></td><td>20 - 40</td></tr><tr><td style="text-align: center;"><img src="legend/PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_40602.png" /></td><td>40 - 60</td></tr><tr><td style="text-align: center;"><img src="legend/PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_60803.png" /></td><td>60 - 80</td></tr><tr><td style="text-align: center;"><img src="legend/PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1_804084.png" /></td><td>80 - 408</td></tr></table>', layer: layer_PETARAWANGANGGUANTRANTIBUMDANPELANGGARANPERDA_1},
+            {label: "ESRI Satellite", layer: layer_ESRISatellite_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        </script>        
+    </body>
+</html>
